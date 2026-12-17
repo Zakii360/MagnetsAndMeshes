@@ -30,7 +30,7 @@ let fpsTimer = 0;
 let speed = 1;
 let gravityMagnitude = 9.81;
 let solverIterations = 8;
-let airResistance = false;
+let bodyDamping = false;
 let selected = null;
 let springMode = false;
 let springFirst = null;
@@ -79,7 +79,7 @@ function initRenderer() {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   viewport.appendChild(renderer.domElement);
 
@@ -161,8 +161,8 @@ function updateWorldSettings() {
   world.integrationParameters.numSolverIterations = solverIterations;
   for (const item of items) {
     if (!item.body) continue;
-    item.body.setLinearDamping(airResistance ? 0.035 : 0);
-    item.body.setAngularDamping(airResistance ? 0.055 : 0);
+    item.body.setLinearDamping(bodyDamping ? 0.035 : 0);
+    item.body.setAngularDamping(bodyDamping ? 0.055 : 0);
     item.body.wakeUp();
   }
 }
@@ -173,8 +173,8 @@ function bodyDescriptor(position, rotation = null) {
     .setCanSleep(true)
     .setCcdEnabled(true)
     .setAdditionalSolverIterations(2)
-    .setLinearDamping(airResistance ? 0.035 : 0)
-    .setAngularDamping(airResistance ? 0.055 : 0);
+    .setLinearDamping(bodyDamping ? 0.035 : 0)
+    .setAngularDamping(bodyDamping ? 0.055 : 0);
   if (rotation) desc = desc.setRotation({ x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w });
   return desc;
 }
@@ -1077,8 +1077,8 @@ function bindUI() {
     solverIterations = Number(event.target.value);
     updateWorldSettings();
   });
-  $("ambient-toggle").addEventListener("change", (event) => {
-    airResistance = event.target.checked;
+  $("damping-toggle").addEventListener("change", (event) => {
+    bodyDamping = event.target.checked;
     updateWorldSettings();
   });
   $("mesh-upload").addEventListener("change", (event) => importMesh(event.target.files[0]));
