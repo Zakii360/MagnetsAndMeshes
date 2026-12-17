@@ -645,7 +645,7 @@ function updateToolbar() {
   toggle.checked = available && selected.ragdoll;
   $("ragdoll-state").textContent = toggle.checked ? "On" : "Off";
   $("ragdoll-state").style.color = toggle.checked ? "#a8d0b6" : "#7c898f";
-  if (available) {
+  if (selected && selected.type === "blank") {
     $("rig-status").innerHTML = '<span class="rig-dot" style="background:#8fb99e"></span><div><b>Generated articulated proxy</b><small>14 rigid segments with spherical and hinge-style joints. This is a rigid-body teaching model, not anatomical animation.</small></div>';
   } else if (selected && selected.type === "imported") {
     $("rig-status").innerHTML = '<span class="rig-dot"></span><div><b>No armature detected</b><small>This GLB has no skeleton or skin weights. Ragdoll mode hides the source mesh and simulates a proportion-matched proxy instead. It does not deform the imported geometry.</small></div>';
@@ -762,7 +762,7 @@ function renderInspector() {
         propertyLine("Mesh parts", String(selected.parts.length)) +
         propertyLine("Armature", "Not present") +
         propertyLine("Animations", "Not embedded") +
-        '<div class="inspector-note">A true ragdoll requires a bone hierarchy, skin weights and a mapping from bones to rigid-body segments. The uploaded Nathan Drake model has none of these. It remains a static mesh in this editor.</div></div>';
+        '<div class="inspector-note">This GLB cannot drive a true mesh ragdoll because it has no bones or skin weights. Ragdoll mode instead hides the source and shows a generated, proportion-matched rigid-body proxy. It is a separate approximation, not a deformation of the uploaded character.</div></div>';
     }
   }
 }
@@ -1123,6 +1123,7 @@ function stopRagdoll(item, keepPose = true) {
   ragdollRunning = false;
   const visual = item.ragdollVisual || item;
   for (const part of visual.parts) part.body = null;
+  rebuildBlankGeometry(visual, false);
   if (item.type === "imported") {
     item.root.visible = true;
     if (item.ragdollProxy) item.ragdollProxy.root.visible = false;
@@ -1170,7 +1171,7 @@ function addEventHandlers() {
   });
 
   $("ragdoll-toggle").addEventListener("change", (event) => {
-    if (!selected || selected.type !== "blank") {
+    if (!selected) {
       event.target.checked = false;
       return;
     }
