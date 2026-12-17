@@ -574,8 +574,9 @@ function renderParts() {
 }
 
 function selectCharacter(item) {
+  const previous = selected;
+  if (ragdollRunning && previous && previous !== item) stopRagdoll(previous, true);
   selected = item || null;
-  stopAnyRagdollExcept(item);
   renderLibrary();
   renderParts();
   renderInspector();
@@ -899,13 +900,10 @@ function resetSelected() {
     if (selected.materials.shoes.color) selected.materials.shoes.color.set(DEFAULT_SETTINGS.shoes);
   } else {
     const old = selected;
-    const replacement = createImportedInstance(old.variant, old.name, old.initialRootPosition.x);
-    const newIndex = sceneItems.indexOf(replacement);
     const oldIndex = sceneItems.indexOf(old);
     if (oldIndex >= 0) sceneItems.splice(oldIndex, 1);
-    if (newIndex >= 0) sceneItems.splice(newIndex, 1);
-    sceneItems.push(replacement);
     destroyCharacter(old);
+    const replacement = createImportedInstance(old.variant, old.name, old.initialRootPosition.x);
     selectCharacter(replacement);
   }
   renderInspector();
@@ -1371,39 +1369,43 @@ async function exportHTMLSandbox() {
       };
     }
 
-    const [moduleSource, styleSource] = await Promise.all([
-      fetch(import.meta.url).then((response) => {
-        if (!response.ok) throw new Error("Could not read the character editor source for export.");
-        return response.text();
-      }),
-      fetch(new URL("../character-studio.css", import.meta.url)).then((response) => {
-        if (!response.ok) throw new Error("Could not read the editor styles for export.");
-        return response.text();
-      })
-    ]);
+    let moduleSource = window.__MM_CHARACTER_STUDIO_SOURCE__;
+    let styleSource = window.__MM_CHARACTER_STUDIO_STYLE__;
+    let htmlTemplate = window.__MM_CHARACTER_STUDIO_TEMPLATE__;
 
-    const importMap = {
-      imports: {
-        three: "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-        rapier: "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+    if (!moduleSource || !styleSource || !htmlTemplate) {
+      const [moduleResponse, styleResponse, htmlResponse] = await Promise.all([
+        fetch(import.meta.url),
+        fetch(new URL("../character-studio.css", import.meta.url)),
+        fetch(new URL("../character-studio.html", import.meta.url))
+      ]);
+      if (!moduleResponse.ok || !styleResponse.ok || !htmlResponse.ok) {
+        throw new Error("Could not load the editor source files for standalone export.");
       }
-    };
+      [moduleSource, styleSource, htmlTemplate] = await Promise.all([
+        moduleResponse.text(),
+        styleResponse.text(),
+        htmlResponse.text()
+      ]);
+    }
 
-    const standaloneHtml = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171b20"><title>' +
-      escapeHtml(selected.name) + ' | Character Sandbox</title><script type="importmap">' +
-      JSON.stringify(importMap) + '</script><style>' + styleSource +
-      '</style></head><body><div class="standalone-notice">Standalone character sandbox · local browser session</div><div id="export-root"></div><script>window.__MM_CHARACTER_EXPORT__=' +
-      JSON.stringify(exportConfig).replace(/</g, "\\u003c") +
-      ';</script><script type="module">\n' + moduleSource + '\n</script></body></html>';
+    const embeddedState = '<script>window.__MM_CHARACTER_EXPORT__=' +
+      JSON.stringify(exportConfig).replace(/</g, "\\u003c") + ';' +
+      'window.__MM_CHARACTER_STUDIO_SOURCE__=' + JSON.stringify(moduleSource).replace(/</g, "\\u003c") + ';' +
+      'window.__MM_CHARACTER_STUDIO_STYLE__=' + JSON.stringify(styleSource).replace(/</g, "\\u003c") + ';' +
+      'window.__MM_CHARACTER_STUDIO_TEMPLATE__=' + JSON.stringify(htmlTemplate).replace(/</g, "\\u003c") +
+      ';</script>';
 
-    const adjusted = standaloneHtml.replace(
-      '<div id="export-root"></div>',
-      '<div id="export-root"></div>'
-    );
+    let standaloneHtml = htmlTemplate
+      .replace('<title>Character Studio | MagnetsAndMeshes</title>', '<title>' + escapeHtml(selected.name) + ' | Character Sandbox</title>')
+      .replace('<link rel="stylesheet" href="./character-studio.css">', '<style>\n' + styleSource + '\n</style>')
+      .replace('<script type="module" src="./src/character-studio.js"></script>', embeddedState + '<script type="module">\n' + moduleSource + '\n</script>');
 
-    // The standalone uses the same editor module and styles as this page.
-    blobDownload(new Blob([adjusted], { type: "text/html;charset=utf-8" }), slugify(selected.name) + "-sandbox.html");
+    if (standaloneHtml === htmlTemplate || standaloneHtml.includes('src="./src/character-studio.js"')) {
+      throw new Error("Could not replace the editor entry points for standalone export.");
+    }
+
+    blobDownload(new Blob([standaloneHtml], { type: "text/html;charset=utf-8" }), slugify(selected.name) + "-sandbox.html");
     setStatus("Standalone HTML sandbox exported");
   } catch (error) {
     console.error(error);
