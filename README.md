@@ -71,3 +71,23 @@ The physical models are based on established references:
 ## Status
 
 Early, working foundation. The rigid-body, magnetostatic and XPBD systems are deliberately separated so more materials, geometries and solvers can be added without turning the application into one monolithic physics loop.
+
+
+## Character Studio
+
+Open [Character Studio](https://zakii360.github.io/MagnetsAndMeshes/character-studio.html) from the site branch to:
+
+- Import a local GLB and inspect its individual mesh parts.
+- Detect and switch between named appearances in the imported scene.
+- Duplicate variations and adjust part visibility, tint, and overall proportions.
+- Create a neutral, procedural blank character template with editable proportions and surface groups.
+- Preview an optional jointed rigid-body ragdoll for the blank template. It is off by default.
+- Export the selected design as GLB, JSON settings, or a standalone HTML editing sandbox.
+
+The current Nathan Drake reference file is **not committed to this repository**. Load it from your own machine in Character Studio. The file stays in the browser. The supplied model has two appearance groups (\`hero-default\` and \`hero-dirty-beatup\`) and separate mesh parts, but no armature, skin weights or animation. The editor therefore treats it as a static imported mesh. The generated blank template is the model that currently supports the articulated ragdoll preview.
+
+Standalone HTML exports include the selected design and the editor code. Three.js and Rapier are loaded from jsDelivr, so the exported page still needs an internet connection for those runtime libraries.
+
+### Third-party character asset notice
+
+The supplied source is **“Uncharted Drake's Fortune Nathan Drake” by Nightwolf014432**, from [Sketchfab](https://sketchfab.com/3d-models/uncharted-drakes-fortune-nathan-drake-acfd83beb4ad493fa47141b713223396). The uploader lists it under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) and states that the model was extracted from *Uncharted: Drake's Fortune*, with the underlying rights belonging to Naughty Dog. Attribution does not grant rights that the uploader does not hold. The source asset is not redistributed by this repository. Check the original rights and permissions before sharing derivative models or standalone exports containing it, including for non-commercial purposes.
