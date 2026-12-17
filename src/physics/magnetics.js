@@ -88,7 +88,6 @@ function addForceAndTorque(item, force, torque) {
 
 export function applyMagneticForces(items) {
   const magnets = items.filter((item) => item.kind === "magnet" && item.body && item.body.isEnabled());
-  const dynamicMagnets = magnets.filter((item) => item.body.bodyType() === 0);
   const sources = collectMagneticSources(magnets);
   const stats = new Map();
 
