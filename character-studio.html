@@ -47,7 +47,7 @@
         <button class="button" id="reset-design" type="button">Reset design</button>
       </div>
       <div class="toolbar-spacer"></div>
-      <label class="ragdoll-control" title="Available for the generated blank character template. Imported GLBs need a rig and skin weights.">
+      <label class="ragdoll-control" title="Optional jointed rigid-body proxy. Unrigged imports hide the source mesh and show a generated proxy instead.">
         <span>Ragdoll</span>
         <span class="switch"><input id="ragdoll-toggle" type="checkbox"><i></i></span>
         <b id="ragdoll-state">Off</b>
@@ -139,7 +139,7 @@
 
         <section class="inspector-section rig-section">
           <div class="section-title">ARTICULATION</div>
-          <div class="rig-status" id="rig-status"><span class="rig-dot"></span><div><b>No armature detected</b><small>Blank templates use a generated articulated proxy. Imported models need bones and skin weights for mesh-driven ragdoll.</small></div></div>
+          <div class="rig-status" id="rig-status"><span class="rig-dot"></span><div><b>No armature detected</b><small>Blank templates use generated articulated parts. Unrigged imports can show a separate proxy while the static source mesh is hidden.</small></div></div>
           <div class="rig-controls">
             <label for="gravity-input">Gravity <output id="gravity-output">9.81 m/s²</output></label>
             <input id="gravity-input" type="range" min="0" max="20" value="9.81" step="0.01">
