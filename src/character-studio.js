@@ -290,6 +290,51 @@ function createBlankInstance(name = "Blank character", settings = DEFAULT_SETTIN
   return item;
 }
 
+function createImportedRagdollProxy(item) {
+  if (item.ragdollProxy) return item.ragdollProxy;
+
+  item.root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(item.root);
+  const size = bounds.getSize(new THREE.Vector3());
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const settings = {
+    height: clamp(size.y, 1.45, 2.05),
+    head: 0.235,
+    shoulders: clamp(size.x * 0.35, 0.32, 0.62),
+    chest: clamp(size.x * 0.29, 0.27, 0.52),
+    waist: clamp(size.x * 0.22, 0.20, 0.40),
+    arm: clamp(size.x * 0.40, 0.45, 0.82),
+    leg: clamp(size.y * 0.51, 0.72, 1.08),
+    thickness: clamp(size.x * 0.06, 0.05, 0.12),
+    skin: "#9ca29f",
+    clothes: "#56636b",
+    shoes: "#343b40"
+  };
+
+  const proxy = {
+    id: nextId++,
+    type: "blank",
+    name: item.name + " ragdoll proxy",
+    root: new THREE.Group(),
+    settings,
+    materials: {
+      skin: makeMaterial(settings.skin, 0.84, 0),
+      clothes: makeMaterial(settings.clothes, 0.88, 0),
+      shoes: makeMaterial(settings.shoes, 0.7, 0.04)
+    },
+    parts: [],
+    ragdoll: false,
+    stats: { vertices: 0, triangles: 0, meshes: 0 }
+  };
+
+  proxy.root.position.copy(item.root.position);
+  rebuildBlankGeometry(proxy, false);
+  proxy.root.visible = false;
+  stageRoot.add(proxy.root);
+  item.ragdollProxy = proxy;
+  return proxy;
+}
+
 function removeBlankGeometry(item) {
   for (const part of item.parts) {
     item.root.remove(part.mesh);
@@ -595,7 +640,7 @@ function updateToolbar() {
   $("duplicate-button").disabled = !selected;
   $("remove-character").disabled = !selected;
   const toggle = $("ragdoll-toggle");
-  const available = !!selected && selected.type === "blank";
+  const available = !!selected;
   toggle.disabled = !available;
   toggle.checked = available && selected.ragdoll;
   $("ragdoll-state").textContent = toggle.checked ? "On" : "Off";
@@ -603,7 +648,7 @@ function updateToolbar() {
   if (available) {
     $("rig-status").innerHTML = '<span class="rig-dot" style="background:#8fb99e"></span><div><b>Generated articulated proxy</b><small>14 rigid segments with spherical and hinge-style joints. This is a rigid-body teaching model, not anatomical animation.</small></div>';
   } else if (selected && selected.type === "imported") {
-    $("rig-status").innerHTML = '<span class="rig-dot"></span><div><b>No armature detected</b><small>This GLB has no skeleton or skin weights. Use a blank template for the articulated ragdoll preview, or rig this mesh in a DCC tool.</small></div>';
+    $("rig-status").innerHTML = '<span class="rig-dot"></span><div><b>No armature detected</b><small>This GLB has no skeleton or skin weights. Ragdoll mode hides the source mesh and simulates a proportion-matched proxy instead. It does not deform the imported geometry.</small></div>';
   } else {
     $("rig-status").innerHTML = '<span class="rig-dot"></span><div><b>No armature detected</b><small>Blank templates use a generated articulated proxy. Imported models need bones and skin weights for mesh-driven ragdoll.</small></div>';
   }
@@ -864,6 +909,11 @@ function updateVariantMenu() {
 function destroyCharacter(item) {
   if (!item) return;
   if (item.ragdoll) stopRagdoll(item, false);
+  if (item.ragdollProxy) {
+    stageRoot.remove(item.ragdollProxy.root);
+    removeBlankGeometry(item.ragdollProxy);
+    Object.values(item.ragdollProxy.materials).forEach((material) => material.dispose());
+  }
   if (item.root) {
     stageRoot.remove(item.root);
     disposeObject(item.root);
@@ -913,7 +963,13 @@ function resetSelected() {
 }
 
 function enableRagdoll(item) {
-  if (!item || item.type !== "blank" || item.ragdoll) return;
+  if (!item || item.ragdoll) return;
+  const visual = item.type === "blank" ? item : createImportedRagdollProxy(item);
+  if (item.type === "imported") {
+    item.root.visible = false;
+    visual.root.visible = true;
+  }
+
   try {
     const world = new RAPIER.World({ x: 0, y: -worldGravity, z: 0 });
     world.timestep = FIXED_DT;
@@ -924,7 +980,7 @@ function enableRagdoll(item) {
       groundBody
     );
 
-    for (const part of item.parts) {
+    for (const part of visual.parts) {
       const worldPosition = part.mesh.getWorldPosition(new THREE.Vector3());
       const worldRotation = part.mesh.getWorldQuaternion(new THREE.Quaternion());
       const descriptor = RAPIER.RigidBodyDesc.dynamic()
@@ -962,10 +1018,10 @@ function enableRagdoll(item) {
     };
 
     const connect = (aName, bName, anchorPoint, jointType = "spherical") => {
-      const a = item.parts.find((part) => part.name === aName);
-      const b = item.parts.find((part) => part.name === bName);
+      const a = visual.parts.find((part) => part.name === aName);
+      const b = visual.parts.find((part) => part.name === bName);
       if (!a || !b) return;
-      const worldAnchor = item.root.localToWorld(anchorPoint.clone());
+      const worldAnchor = visual.root.localToWorld(anchorPoint.clone());
       const aAnchor = localAnchor(a, worldAnchor);
       const bAnchor = localAnchor(b, worldAnchor);
       let params;
@@ -986,33 +1042,29 @@ function enableRagdoll(item) {
       world.createImpulseJoint(params, a.body, b.body, true);
     };
 
-    const findPart = (name) => item.parts.find((part) => part.name === name);
-    const pelvis = findPart("Pelvis");
-    const torso = findPart("Torso");
-    const neck = findPart("Neck");
-    const head = findPart("Head");
-    const hipY = item.settings.leg * (item.settings.height / DEFAULT_SETTINGS.height) + 0.22;
-    const chestY = item.settings.leg * (item.settings.height / DEFAULT_SETTINGS.height) + 0.42;
-    const shoulderY = item.settings.leg * (item.settings.height / DEFAULT_SETTINGS.height) + 0.59;
-    const headRadius = item.settings.head * 0.47 * (item.settings.height / DEFAULT_SETTINGS.height);
+    const findPart = (name) => visual.parts.find((part) => part.name === name);
+    const hipY = visual.settings.leg * (visual.settings.height / DEFAULT_SETTINGS.height) + 0.22;
+    const chestY = visual.settings.leg * (visual.settings.height / DEFAULT_SETTINGS.height) + 0.42;
+    const shoulderY = visual.settings.leg * (visual.settings.height / DEFAULT_SETTINGS.height) + 0.59;
+    const headRadius = visual.settings.head * 0.47 * (visual.settings.height / DEFAULT_SETTINGS.height);
 
     connect("Pelvis", "Torso", new THREE.Vector3(0, hipY, 0));
     connect("Torso", "Neck", new THREE.Vector3(0, chestY + 0.21, 0));
-    connect("Neck", "Head", new THREE.Vector3(0, item.settings.leg * (item.settings.height / DEFAULT_SETTINGS.height) + 0.83 - headRadius * 0.85, 0));
+    connect("Neck", "Head", new THREE.Vector3(0, visual.settings.leg * (visual.settings.height / DEFAULT_SETTINGS.height) + 0.83 - headRadius * 0.85, 0));
 
     for (const side of [-1, 1]) {
       const sideName = side < 0 ? "Left" : "Right";
-      const shoulderAnchor = new THREE.Vector3(side * item.settings.shoulders * 0.5, shoulderY, 0);
-      const armLength = item.settings.arm * (item.settings.height / DEFAULT_SETTINGS.height);
-      const elbowAnchor = new THREE.Vector3(side * (item.settings.shoulders * 0.5 + armLength * 0.40), shoulderY - armLength * 0.24, 0);
-      const wristAnchor = new THREE.Vector3(side * (item.settings.shoulders * 0.5 + armLength * 0.82), shoulderY - armLength * 0.43, 0);
+      const shoulderAnchor = new THREE.Vector3(side * visual.settings.shoulders * 0.5, shoulderY, 0);
+      const armLength = visual.settings.arm * (visual.settings.height / DEFAULT_SETTINGS.height);
+      const elbowAnchor = new THREE.Vector3(side * (visual.settings.shoulders * 0.5 + armLength * 0.40), shoulderY - armLength * 0.24, 0);
+      const wristAnchor = new THREE.Vector3(side * (visual.settings.shoulders * 0.5 + armLength * 0.82), shoulderY - armLength * 0.43, 0);
       connect("Torso", sideName + " upper arm", shoulderAnchor);
       connect(sideName + " upper arm", sideName + " forearm", elbowAnchor, "hinge");
       connect(sideName + " forearm", sideName + " hand", wristAnchor);
 
-      const hipAnchor = new THREE.Vector3(side * item.settings.waist * 0.27, hipY - 0.21, 0);
-      const kneeAnchor = new THREE.Vector3(side * item.settings.waist * 0.31, item.settings.leg * 0.52, 0);
-      const ankleAnchor = new THREE.Vector3(side * item.settings.waist * 0.31, 0.115, 0);
+      const hipAnchor = new THREE.Vector3(side * visual.settings.waist * 0.27, hipY - 0.21, 0);
+      const kneeAnchor = new THREE.Vector3(side * visual.settings.waist * 0.31, visual.settings.leg * 0.52, 0);
+      const ankleAnchor = new THREE.Vector3(side * visual.settings.waist * 0.31, 0.115, 0);
       connect("Pelvis", sideName + " thigh", hipAnchor);
       connect(sideName + " thigh", sideName + " shin", kneeAnchor, "hinge");
       connect(sideName + " shin", sideName + " foot", ankleAnchor);
@@ -1021,15 +1073,21 @@ function enableRagdoll(item) {
     ragdollWorld = world;
     ragdollGround = groundBody;
     ragdollRunning = true;
+    item.ragdollVisual = visual;
     item.ragdoll = true;
     $("ragdoll-state").textContent = "On";
     $("ragdoll-state").style.color = "#a8d0b6";
-    setStatus("Ragdoll proxy active");
+    setStatus(item.type === "blank" ? "Ragdoll proxy active" : "Generated proxy active · source mesh hidden");
   } catch (error) {
     if (ragdollWorld) ragdollWorld.free();
     ragdollWorld = null;
     ragdollRunning = false;
     item.ragdoll = false;
+    item.ragdollVisual = null;
+    if (item.type === "imported") {
+      item.root.visible = true;
+      if (item.ragdollProxy) item.ragdollProxy.root.visible = false;
+    }
     $("ragdoll-toggle").checked = false;
     $("ragdoll-state").textContent = "Off";
     setStatus("Could not start ragdoll: " + error.message, true);
@@ -1038,19 +1096,20 @@ function enableRagdoll(item) {
 
 function syncRagdoll(item) {
   if (!item || !ragdollRunning) return;
-  const rootWorldRotation = item.root.getWorldQuaternion(new THREE.Quaternion()).invert();
-  for (const part of item.parts) {
+  const visual = item.ragdollVisual || item;
+  const rootWorldRotation = visual.root.getWorldQuaternion(new THREE.Quaternion()).invert();
+  for (const part of visual.parts) {
     if (!part.body) continue;
     const p = part.body.translation();
     const r = part.body.rotation();
     const worldPosition = new THREE.Vector3(p.x, p.y, p.z);
     const worldRotation = new THREE.Quaternion(r.x, r.y, r.z, r.w);
-    item.root.worldToLocal(worldPosition);
+    visual.root.worldToLocal(worldPosition);
     part.mesh.position.copy(worldPosition);
     part.mesh.quaternion.copy(rootWorldRotation).multiply(worldRotation);
     part.center.copy(part.mesh.position);
   }
-  item.root.updateMatrixWorld(true);
+  visual.root.updateMatrixWorld(true);
 }
 
 function stopRagdoll(item, keepPose = true) {
@@ -1062,7 +1121,13 @@ function stopRagdoll(item, keepPose = true) {
   }
   ragdollGround = null;
   ragdollRunning = false;
-  for (const part of item.parts) part.body = null;
+  const visual = item.ragdollVisual || item;
+  for (const part of visual.parts) part.body = null;
+  if (item.type === "imported") {
+    item.root.visible = true;
+    if (item.ragdollProxy) item.ragdollProxy.root.visible = false;
+  }
+  item.ragdollVisual = null;
   item.ragdoll = false;
   $("ragdoll-state").textContent = "Off";
   $("ragdoll-state").style.color = "#7c898f";
