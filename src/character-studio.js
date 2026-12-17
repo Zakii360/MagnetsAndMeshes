@@ -1123,13 +1123,13 @@ function stopRagdoll(item, keepPose = true) {
   ragdollRunning = false;
   const visual = item.ragdollVisual || item;
   for (const part of visual.parts) part.body = null;
+  item.ragdollVisual = null;
+  item.ragdoll = false;
   rebuildBlankGeometry(visual, false);
   if (item.type === "imported") {
     item.root.visible = true;
     if (item.ragdollProxy) item.ragdollProxy.root.visible = false;
   }
-  item.ragdollVisual = null;
-  item.ragdoll = false;
   $("ragdoll-state").textContent = "Off";
   $("ragdoll-state").style.color = "#7c898f";
   if ($("ragdoll-toggle")) $("ragdoll-toggle").checked = false;
