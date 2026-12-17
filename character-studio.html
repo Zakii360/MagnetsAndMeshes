@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171b20">
+  <meta name="description" content="A browser-based 3D character workbench. Import GLB models, create blank character meshes, adjust proportions and materials, preview articulated physics, and export GLB or standalone HTML sandboxes.">
+  <title>Character Studio | MagnetsAndMeshes</title>
+  <link rel="stylesheet" href="./character-studio.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+        "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="studio-shell">
+    <header class="studio-header">
+      <a class="brand" href="./index.html">
+        <span class="brand-icon"><i></i><i></i><i></i></span>
+        <span><b>MagnetsAndMeshes</b><small>CHARACTER STUDIO</small></span>
+      </a>
+      <div class="header-center">
+        <span class="project-name" id="project-name">Untitled character</span>
+        <span class="local-indicator"><i></i> Runs locally in your browser</span>
+      </div>
+      <div class="header-actions">
+        <button class="button subtle" id="credits-button" type="button">Credits &amp; license</button>
+        <a class="button subtle" href="./index.html">Physics workbench</a>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button class="button primary" id="blank-button" type="button">＋ Blank character</button>
+        <label class="button" for="model-upload">Import GLB</label>
+        <input id="model-upload" type="file" accept=".glb,.gltf" hidden>
+        <button class="button" id="duplicate-button" type="button" disabled>Duplicate variation</button>
+      </div>
+      <div class="toolbar-divider"></div>
+      <div class="toolbar-group">
+        <button class="button" id="reset-view" type="button">Home view</button>
+        <button class="button" id="reset-design" type="button">Reset design</button>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <label class="ragdoll-control" title="Available for the generated blank character template. Imported GLBs need a rig and skin weights.">
+        <span>Ragdoll</span>
+        <span class="switch"><input id="ragdoll-toggle" type="checkbox"><i></i></span>
+        <b id="ragdoll-state">Off</b>
+      </label>
+      <button class="button export-button" id="export-glb" type="button">Export GLB</button>
+      <button class="button export-button" id="export-html" type="button">Export HTML sandbox</button>
+    </div>
+
+    <main class="studio-layout">
+      <aside class="left-sidebar">
+        <section class="sidebar-section">
+          <div class="section-title"><span>CHARACTER LIBRARY</span><span class="count" id="character-count">0</span></div>
+          <div class="library-list" id="character-list">
+            <div class="empty-library">Create a blank character or import a GLB to begin.</div>
+          </div>
+          <div class="library-actions">
+            <button class="small-button" id="add-default" type="button">Add default</button>
+            <button class="small-button" id="add-beatup" type="button">Add beat-up</button>
+          </div>
+        </section>
+
+        <section class="sidebar-section">
+          <div class="section-title">SOURCE MODEL</div>
+          <div class="source-state" id="source-state">
+            <div class="source-placeholder"><span>◇</span><b>No source model loaded</b><small>Import a GLB to use its mesh and materials as a reference.</small></div>
+          </div>
+          <div class="variant-control" id="variant-control" hidden>
+            <label for="variant-select">Appearance variant</label>
+            <select id="variant-select"></select>
+          </div>
+        </section>
+
+        <section class="sidebar-section">
+          <div class="section-title">MESH PARTS</div>
+          <div class="parts-list" id="parts-list">
+            <div class="empty-parts">Parts appear here after a model is loaded.</div>
+          </div>
+        </section>
+
+        <section class="sidebar-footnote">
+          <span class="privacy-dot"></span>
+          <div><b>Local asset handling</b><small>Imported models stay in this browser. They are not uploaded to a server.</small></div>
+        </section>
+      </aside>
+
+      <section class="stage-column">
+        <div class="stage-top">
+          <div class="stage-tabs">
+            <button class="stage-tab active" type="button">3D Preview</button>
+            <span class="axis-label">WORLD AXES <b>X</b> <b>Y</b> <b>Z</b></span>
+          </div>
+          <div class="stage-tools">
+            <button class="small-button" id="toggle-wireframe" type="button">Wireframe</button>
+            <button class="small-button" id="toggle-grid" type="button">Grid</button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <div class="stage-loading" id="stage-loading">
+            <div class="loading-ring"></div>
+            <b>Preparing character studio</b>
+            <span id="loading-message">Loading 3D renderer…</span>
+          </div>
+          <div class="stage-overlay top-left" id="stage-readout">No character selected</div>
+          <div class="stage-overlay bottom-center">Orbit: drag <span>·</span> Pan: right-drag <span>·</span> Zoom: scroll</div>
+          <div class="axis-gizmo"><span class="axis-y">Y</span><span class="axis-x">X</span><span class="axis-z">Z</span><i class="gizmo-y"></i><i class="gizmo-x"></i><i class="gizmo-z"></i></div>
+        </div>
+        <div class="stage-status">
+          <span id="stage-status"><i></i> Ready</span>
+          <span id="mesh-stats">No mesh loaded</span>
+          <span id="stage-size">SI units · metres</span>
+        </div>
+      </section>
+
+      <aside class="right-sidebar">
+        <section class="inspector-section">
+          <div class="inspector-heading">
+            <div><div class="section-title">INSPECTOR</div><h2 id="inspector-name">Blank character</h2></div>
+            <button class="small-button danger" id="remove-character" type="button" disabled>Remove</button>
+          </div>
+          <div class="inspector-tabs">
+            <button class="inspector-tab active" data-tab="shape" type="button">Shape</button>
+            <button class="inspector-tab" data-tab="material" type="button">Material</button>
+            <button class="inspector-tab" data-tab="physics" type="button">Physics</button>
+          </div>
+          <div class="inspector-content" id="inspector-content">
+            <div class="inspector-empty"><b>Nothing selected</b><span>Create or import a character to edit its properties.</span></div>
+          </div>
+        </section>
+
+        <section class="inspector-section rig-section">
+          <div class="section-title">ARTICULATION</div>
+          <div class="rig-status" id="rig-status"><span class="rig-dot"></span><div><b>No armature detected</b><small>Blank templates use a generated articulated proxy. Imported models need bones and skin weights for mesh-driven ragdoll.</small></div></div>
+          <div class="rig-controls">
+            <label for="gravity-input">Gravity <output id="gravity-output">9.81 m/s²</output></label>
+            <input id="gravity-input" type="range" min="0" max="20" value="9.81" step="0.01">
+            <label for="solver-input">Solver iterations <output id="solver-output">8</output></label>
+            <input id="solver-input" type="range" min="1" max="16" value="8" step="1">
+          </div>
+        </section>
+
+        <section class="inspector-section export-section">
+          <div class="section-title">EXPORT TARGETS</div>
+          <div class="format-row"><span class="format-icon">GLB</span><span><b>glTF binary</b><small>Geometry, materials and transforms</small></span><span class="format-check">✓</span></div>
+          <div class="format-row"><span class="format-icon html-icon">HTML</span><span><b>Standalone sandbox</b><small>Editable browser preview with embedded asset</small></span><span class="format-check">✓</span></div>
+          <div class="format-row"><span class="format-icon">JSON</span><span><b>Design settings</b><small>Proportions, colors and parts visibility</small></span><span class="format-check">✓</span></div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="studio-footer">
+      <span>Character Studio</span>
+      <span>Three.js <i>·</i> Rapier 3D <i>·</i> GLTF 2.0</span>
+      <span>Ragdoll disabled by default</span>
+    </footer>
+  </div>
+
+  <dialog class="credits-dialog" id="credits-dialog">
+    <div class="dialog-heading"><div><div class="section-title">SOURCE ATTRIBUTION</div><h2>Credits &amp; license</h2></div><button class="close-dialog" id="close-credits" type="button">×</button></div>
+    <div class="dialog-content">
+      <p>The uploaded reference model is <b>“Uncharted Drake's Fortune Nathan Drake”</b> by <b>Nightwolf014432</b>.</p>
+      <p>Source: <a href="https://sketchfab.com/3d-models/uncharted-drakes-fortune-nathan-drake-acfd83beb4ad493fa47141b713223396" target="_blank" rel="noreferrer">Sketchfab model page</a>.</p>
+      <p>Uploader-provided license: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)</a>.</p>
+      <p>Attribution: <b>“Uncharted Drake's Fortune Nathan Drake” by Nightwolf014432, licensed CC BY-NC 4.0. Changes made: imported into Character Studio; selected appearances, visibility, materials, layout and design settings may be modified by the user.</b></p>
+      <div class="license-warning"><b>Underlying IP notice</b><span>The Sketchfab uploader states that the character and underlying rights belong to Naughty Dog and that the model was extracted from Uncharted: Drake's Fortune. The uploader's license cannot grant rights they do not own. This studio does not include the model in its public source code. Check the original rights and permissions before distributing a model or exported HTML containing this character, even for non-commercial use.</span></div>
+      <p>The uploaded file is processed in your browser. It is not sent to the MagnetsAndMeshes repository or to a backend. Exporting a standalone HTML file embeds the currently selected model into that downloaded file.</p>
+    </div>
+  </dialog>
+  <script type="module" src="./src/character-studio.js"></script>
+</body>
+</html>
