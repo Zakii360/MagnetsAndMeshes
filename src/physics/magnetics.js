@@ -171,37 +171,95 @@ export function applyMagneticForces(items) {
     if (magnitude < 1e-8) continue;
 
     const eps = 0.008;
-    const gradient = new THREE.Vector3();
+    const gradientMagnitude = new THREE.Vector3();
+    const gradientSquared = new THREE.Vector3();
     for (let axis = 0; axis < 3; axis++) {
       const offset = new THREE.Vector3();
       offset.setComponent(axis, eps);
-      const plus = magneticFieldAt(center.clone().add(offset), sources).length();
-      const minus = magneticFieldAt(center.clone().sub(offset), sources).length();
-      gradient.setComponent(axis, (plus - minus) / (2 * eps));
+      const plusField = magneticFieldAt(center.clone().add(offset), sources);
+      const minusField = magneticFieldAt(center.clone().sub(offset), sources);
+      gradientMagnitude.setComponent(axis, (plusField.length() - minusField.length()) / (2 * eps));
+      gradientSquared.setComponent(axis, (plusField.lengthSq() - minusField.lengthSq()) / (2 * eps));
     }
 
     const volume = steel.materialVolume || (4 / 3) * Math.PI * Math.pow(steel.radius || 0.045, 3);
     const chi = Math.max(0, steel.susceptibility || 50);
     const saturation = Math.max(1, steel.saturation || 1.6e6);
     const saturationField = MU0 * saturation / Math.max(chi, 1e-5);
-    let force;
-
-    if (magnitude < saturationField) {
-      const gradB2 = new THREE.Vector3();
-      for (let axis = 0; axis < 3; axis++) {
-        const offset = new THREE.Vector3();
-        offset.setComponent(axis, eps);
-        const plus = magneticFieldAt(center.clone().add(offset), sources).lengthSq();
-        const minus = magneticFieldAt(center.clone().sub(offset), sources).lengthSq();
-        gradB2.setComponent(axis, (plus - minus) / (2 * eps));
-      }
-      force = gradB2.multiplyScalar(volume * chi / (2 * MU0));
-    } else {
-      force = gradient.multiplyScalar(volume * saturation);
-    }
+    const isSaturated = magnitude >= saturationField;
+    const force = isSaturated
+      ? gradientMagnitude.clone().multiplyScalar(volume * saturation)
+      : gradientSquared.clone().multiplyScalar(volume * chi / (2 * MU0));
 
     steel.body.addForce({ x: force.x, y: force.y, z: force.z }, true);
     steel.lastForce.copy(force);
+
+    // The steel's induced magnetization also exerts an equal and opposite reaction
+    // on each source magnet. The finite-difference energy derivative includes its
+    // share of the translational force and the torque caused by rotating its pole faces.
+    for (const magnet of magnets) {
+      const magnetSamples = sources.filter((sample) => sample.owner === magnet);
+      if (magnetSamples.length === 0) continue;
+
+      const reaction = new THREE.Vector3();
+      const responseScale = isSaturated ? volume * saturation : volume * chi / MU0;
+      const fieldDirection = b0.clone().normalize();
+
+      for (let axis = 0; axis < 3; axis++) {
+        const offset = new THREE.Vector3();
+        offset.setComponent(axis, eps);
+        const plus = magneticFieldAt(center.clone().add(offset), magnetSamples);
+        const minus = magneticFieldAt(center.clone().sub(offset), magnetSamples);
+        const derivative = plus.sub(minus).multiplyScalar(1 / (2 * eps));
+        reaction.setComponent(axis, responseScale * (isSaturated ? fieldDirection : b0).dot(derivative));
+      }
+
+      if (!magnet.body.isDynamic()) continue;
+      magnet.body.addForce({ x: -reaction.x, y: -reaction.y, z: -reaction.z }, true);
+      magnet.lastForce.sub(reaction);
+
+      const pose = bodyPose(magnet);
+      const otherSources = sources.filter((sample) => sample.owner !== magnet);
+      const torque = new THREE.Vector3();
+      const energyScale = isSaturated ? volume * saturation : volume * chi / (2 * MU0);
+      const axes = [
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(0, 0, 1)
+      ];
+      const angleStep = 0.001;
+
+      for (let axis = 0; axis < 3; axis++) {
+        const rotationAxis = axes[axis];
+        const plusRotation = new THREE.Quaternion()
+          .setFromAxisAngle(rotationAxis, angleStep)
+          .multiply(pose.rotation);
+        const minusRotation = new THREE.Quaternion()
+          .setFromAxisAngle(rotationAxis, -angleStep)
+          .multiply(pose.rotation);
+        const plusPose = { position: pose.position, rotation: plusRotation };
+        const minusPose = { position: pose.position, rotation: minusRotation };
+        const plusSources = [
+          ...otherSources,
+          ...quadratureFace(magnet, -1, plusPose),
+          ...quadratureFace(magnet, 1, plusPose)
+        ];
+        const minusSources = [
+          ...otherSources,
+          ...quadratureFace(magnet, -1, minusPose),
+          ...quadratureFace(magnet, 1, minusPose)
+        ];
+        const plusField = magneticFieldAt(center, plusSources);
+        const minusField = magneticFieldAt(center, minusSources);
+        const derivative = isSaturated
+          ? (plusField.length() - minusField.length()) / (2 * angleStep)
+          : (plusField.lengthSq() - minusField.lengthSq()) / (2 * angleStep);
+        torque.setComponent(axis, energyScale * derivative);
+      }
+
+      magnet.body.addTorque({ x: torque.x, y: torque.y, z: torque.z }, true);
+      magnet.lastTorque.add(torque);
+    }
   }
 
   return { sources, stats };
