@@ -152,8 +152,8 @@
             <select id="iterations-select"><option value="4">4</option><option value="8" selected>8</option><option value="12">12</option><option value="16">16</option></select>
           </div>
           <div class="world-setting">
-            <label for="ambient-toggle">Air resistance</label>
-            <label class="switch"><input type="checkbox" id="ambient-toggle"><span></span></label>
+            <label for="damping-toggle">Body damping</label>
+            <label class="switch"><input type="checkbox" id="damping-toggle"><span></span></label>
           </div>
         </section>
         <section class="inspector-section notes-section">
@@ -179,7 +179,7 @@
       <h3>Magnetic steel</h3>
       <p>Soft steel is attracted toward stronger magnetic fields. The current material model estimates force from the gradient of magnetic-field energy, with an effective susceptibility and saturation limit. Dynamic magnets receive the corresponding reciprocal force and a torque estimated from the rotational derivative of interaction energy. It is not a complete nonlinear B-H material model.</p>
       <h3>Rigid bodies</h3>
-      <p>Rapier advances dynamic rigid bodies from force, torque, mass and inertia. Colliders generate contact constraints. Friction uses a Coulomb-style model and restitution controls the normal bounce response. The engine advances at a fixed timestep so the result is less sensitive to display refresh rate.</p>
+      <p>Rapier advances dynamic rigid bodies from force, torque, mass and inertia. Colliders generate contact constraints. Friction uses a Coulomb-style model and restitution controls the normal bounce response. The engine advances at a fixed timestep so the result is less sensitive to display refresh rate. The optional body-damping toggle applies simple linear and angular damping coefficients; it is not a fluid-dynamics model of aerodynamic drag.</p>
       <h3>Soft bodies</h3>
       <p>Soft meshes are tetrahedral particle lattices. XPBD solves compliant distance and volume constraints, then reconstructs velocity from the corrected positions. The current soft-body collider handles the floor only; soft-rigid collision, self-collision and tearing are not implemented yet. This is suitable for interactive deformation experiments, but it is not a full finite-element material solver.</p>
       <h3>Other models</h3>
