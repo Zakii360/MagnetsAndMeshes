@@ -330,20 +330,15 @@ function createSteel(position = new THREE.Vector3(0, 0.8, 0)) {
 
 function createCharge(position = new THREE.Vector3(0, 0.9, 0), charge = 1e-6) {
   const positive = charge >= 0;
-  return createSphere(position, {
+  const item = createSphere(position, {
     kind: "charge",
     name: positive ? "Positive charge" : "Negative charge",
     radius: 0.065,
     density: 950,
     color: positive ? 0xc38c51 : 0x668fc0,
     restitution: 0.25
-  }).setCharge ? null : setChargeOnLast(charge);
-}
-
-function setChargeOnLast(charge) {
-  const item = items[items.length - 1];
+  });
   item.charge = charge;
-  item.name = charge >= 0 ? "Positive charge" : "Negative charge";
   return item;
 }
 
@@ -480,13 +475,15 @@ function syncRenderables() {
 
 function clearGroup(group) {
   while (group.children.length) {
-    const child = group.children.pop();
+    const child = group.children[group.children.length - 1];
     group.remove(child);
-    if (child.geometry) child.geometry.dispose();
-    if (child.material) {
-      if (Array.isArray(child.material)) child.material.forEach((material) => material.dispose());
-      else child.material.dispose();
-    }
+    child.traverse((object) => {
+      if (object.geometry) object.geometry.dispose();
+      if (object.material) {
+        if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose());
+        else object.material.dispose();
+      }
+    });
   }
 }
 
