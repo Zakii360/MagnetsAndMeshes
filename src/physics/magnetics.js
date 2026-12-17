@@ -87,7 +87,8 @@ function addForceAndTorque(item, force, torque) {
 }
 
 export function applyMagneticForces(items) {
-  const magnets = items.filter((item) => item.kind === "magnet" && item.body && item.body.bodyType() === 0);
+  const magnets = items.filter((item) => item.kind === "magnet" && item.body && item.body.isEnabled());
+  const dynamicMagnets = magnets.filter((item) => item.body.bodyType() === 0);
   const sources = collectMagneticSources(magnets);
   const stats = new Map();
 
@@ -102,6 +103,9 @@ export function applyMagneticForces(items) {
     for (let j = i + 1; j < magnets.length; j++) {
       const a = magnets[i];
       const b = magnets[j];
+      const aDynamic = a.body.bodyType() === 0;
+      const bDynamic = b.body.bodyType() === 0;
+      if (!aDynamic && !bDynamic) continue;
       const aSamples = sources.filter((sample) => sample.owner === a);
       const bSamples = sources.filter((sample) => sample.owner === b);
       const ca = bodyPose(a).position;
@@ -145,14 +149,18 @@ export function applyMagneticForces(items) {
         }
       }
 
-      a.body.addForce({ x: forceA.x, y: forceA.y, z: forceA.z }, true);
-      a.body.addTorque({ x: torqueA.x, y: torqueA.y, z: torqueA.z }, true);
-      b.body.addForce({ x: -forceA.x, y: -forceA.y, z: -forceA.z }, true);
-      b.body.addTorque({ x: torqueB.x, y: torqueB.y, z: torqueB.z }, true);
-      a.lastForce.add(forceA);
-      b.lastForce.sub(forceA);
-      a.lastTorque.add(torqueA);
-      b.lastTorque.add(torqueB);
+      if (aDynamic) {
+        a.body.addForce({ x: forceA.x, y: forceA.y, z: forceA.z }, true);
+        a.body.addTorque({ x: torqueA.x, y: torqueA.y, z: torqueA.z }, true);
+        a.lastForce.add(forceA);
+        a.lastTorque.add(torqueA);
+      }
+      if (bDynamic) {
+        b.body.addForce({ x: -forceA.x, y: -forceA.y, z: -forceA.z }, true);
+        b.body.addTorque({ x: torqueB.x, y: torqueB.y, z: torqueB.z }, true);
+        b.lastForce.sub(forceA);
+        b.lastTorque.add(torqueB);
+      }
       stats.set(a.id + ":" + b.id, { force: forceA.length(), torqueA: torqueA.length(), torqueB: torqueB.length() });
     }
   }
