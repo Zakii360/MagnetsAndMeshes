@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171b20">
+  <meta name="description" content="MagnetsAndMeshes is a browser-based 3D physics workbench for magnets, rigid bodies, soft bodies, springs, electric charge and imported meshes.">
+  <title>MagnetsAndMeshes</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+        "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/rapier.es.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark"><span></span><span></span><span></span></div>
+        <div>
+          <div class="brand-name">Magnets<span>And</span>Meshes</div>
+          <div class="brand-subtitle">PHYSICS WORKBENCH</div>
+        </div>
+      </div>
+      <div class="topbar-center">
+        <span class="project-label">Untitled experiment</span>
+        <span class="save-state"><i></i> Local session</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="quiet-button" id="help-button" type="button">Physics notes</button>
+        <button class="icon-button" id="fullscreen-button" type="button" aria-label="Fullscreen" title="Fullscreen">⛶</button>
+      </div>
+    </header>
+
+    <section class="simulation-bar">
+      <div class="transport">
+        <button class="transport-button primary" id="play-button" type="button" title="Play or pause">Ⅱ <span>Pause</span></button>
+        <button class="transport-button" id="step-button" type="button" title="Advance one physics step">Step</button>
+        <button class="transport-button" id="reset-button" type="button" title="Reset experiment">Reset</button>
+      </div>
+      <div class="transport-divider"></div>
+      <label class="speed-control">Speed
+        <select id="speed-select">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <div class="bar-spacer"></div>
+      <label class="toggle-control"><input id="field-toggle" type="checkbox" checked><span></span> Field lines</label>
+      <label class="toggle-control"><input id="vectors-toggle" type="checkbox"><span></span> Force vectors</label>
+      <button class="transport-button" id="grid-button" type="button">Grid</button>
+    </section>
+
+    <main class="workspace">
+      <aside class="left-panel">
+        <section class="panel-section">
+          <div class="panel-heading"><span>ADD TO SCENE</span><span class="panel-count" id="object-count">0</span></div>
+          <div class="tool-grid">
+            <button class="tool-button" data-add="magnet" type="button"><span class="tool-icon magnet-icon"><i></i><b></b></span><span>Permanent magnet</span></button>
+            <button class="tool-button" data-add="steel" type="button"><span class="tool-icon steel-icon"></span><span>Steel sphere</span></button>
+            <button class="tool-button" data-add="box" type="button"><span class="tool-icon box-icon"></span><span>Rigid box</span></button>
+            <button class="tool-button" data-add="sphere" type="button"><span class="tool-icon sphere-icon"></span><span>Rigid sphere</span></button>
+            <button class="tool-button" data-add="soft" type="button"><span class="tool-icon soft-icon"></span><span>Soft mesh</span></button>
+            <button class="tool-button" data-add="charge" type="button"><span class="tool-icon charge-icon">+</span><span>Charged body</span></button>
+          </div>
+          <button class="wide-tool-button" id="spring-button" type="button"><span class="spring-symbol">⌁</span> Connect selected bodies with a spring</button>
+          <label class="wide-tool-button upload-button" for="mesh-upload"><span class="upload-symbol">↥</span> Import mesh <span class="file-types">OBJ / STL / GLB</span></label>
+          <input id="mesh-upload" type="file" accept=".obj,.stl,.glb,.gltf" hidden>
+        </section>
+
+        <section class="panel-section scene-section">
+          <div class="panel-heading"><span>SCENE</span><button class="tiny-action" id="clear-button" type="button">Clear</button></div>
+          <div class="scene-list" id="scene-list"></div>
+        </section>
+
+        <section class="panel-section presets-section">
+          <div class="panel-heading"><span>EXPERIMENTS</span></div>
+          <button class="preset-button" data-preset="magnet" type="button"><span class="preset-mark preset-magnet"></span><span><b>Magnet interaction</b><small>Finite bar magnets in free space</small></span></button>
+          <button class="preset-button" data-preset="collision" type="button"><span class="preset-mark preset-collision"></span><span><b>Collision stack</b><small>Momentum, friction and restitution</small></span></button>
+          <button class="preset-button" data-preset="soft" type="button"><span class="preset-mark preset-soft"></span><span><b>Soft material</b><small>Deformable tetrahedral mesh</small></span></button>
+          <button class="preset-button" data-preset="charge" type="button"><span class="preset-mark preset-charge"></span><span><b>Electric charge</b><small>Coulomb attraction and repulsion</small></span></button>
+        </section>
+        <div class="left-footer"><span class="engine-dot"></span> Rapier 3D <span class="footer-separator">·</span> Three.js</div>
+      </aside>
+
+      <section class="viewport-section">
+        <div class="viewport-toolbar">
+          <div class="view-tabs">
+            <button class="view-tab active" type="button">3D View</button>
+            <span class="view-separator"></span>
+            <span class="view-coordinates">WORLD <b>X</b> / <b>Y</b> / <b>Z</b></span>
+          </div>
+          <div class="viewport-tools">
+            <button id="camera-home" class="viewport-tool" type="button" title="Reset camera">Home</button>
+            <button id="focus-selected" class="viewport-tool" type="button" title="Focus selected body">Focus</button>
+          </div>
+        </div>
+        <div class="viewport" id="viewport">
+          <div class="loading-screen" id="loading-screen">
+            <div class="loading-mark"></div>
+            <div class="loading-title">Preparing physics world</div>
+            <div class="loading-detail" id="loading-detail">Initializing the rigid-body solver…</div>
+          </div>
+          <div class="viewport-hint">Drag an object to reposition it <span>·</span> Right-drag to pan <span>·</span> Scroll to zoom</div>
+          <div class="axis-widget" aria-hidden="true">
+            <span class="axis-y">Y</span><span class="axis-x">X</span><span class="axis-z">Z</span>
+            <i class="axis-line-y"></i><i class="axis-line-x"></i><i class="axis-line-z"></i>
+          </div>
+          <div class="scene-readout" id="scene-readout">0 bodies <span>·</span> 0.000 s</div>
+        </div>
+        <div class="timeline">
+          <div class="timeline-label">SIMULATION TIME</div>
+          <div class="timeline-track"><div class="timeline-progress" id="timeline-progress"></div></div>
+          <div class="timeline-time" id="timeline-time">0.000 s</div>
+          <div class="timeline-divider"></div>
+          <div class="timeline-stat"><span>STEP</span><b id="step-count">0</b></div>
+          <div class="timeline-stat"><span>FPS</span><b id="fps-count">--</b></div>
+        </div>
+      </section>
+
+      <aside class="right-panel">
+        <section class="inspector-section">
+          <div class="inspector-header">
+            <div><div class="panel-heading"><span>INSPECTOR</span></div><div class="inspector-title" id="inspector-title">World settings</div></div>
+            <button class="tiny-action" id="delete-selected" type="button" disabled>Delete</button>
+          </div>
+          <div id="inspector-content" class="inspector-content">
+            <div class="empty-inspector">
+              <div class="empty-inspector-symbol">◎</div>
+              <b>No object selected</b>
+              <span>Select a body in the viewport or scene list to inspect its physical properties.</span>
+            </div>
+          </div>
+        </section>
+        <section class="inspector-section world-section">
+          <div class="panel-heading"><span>WORLD</span></div>
+          <div class="world-setting">
+            <label for="gravity-slider">Gravity</label>
+            <div class="setting-value"><span id="gravity-value">9.81</span><small>m/s²</small></div>
+            <input id="gravity-slider" type="range" min="0" max="20" step="0.01" value="9.81">
+          </div>
+          <div class="world-setting">
+            <label for="iterations-select">Solver iterations</label>
+            <select id="iterations-select"><option value="4">4</option><option value="8" selected>8</option><option value="12">12</option><option value="16">16</option></select>
+          </div>
+          <div class="world-setting">
+            <label for="ambient-toggle">Air resistance</label>
+            <label class="switch"><input type="checkbox" id="ambient-toggle"><span></span></label>
+          </div>
+        </section>
+        <section class="inspector-section notes-section">
+          <div class="panel-heading"><span>MODEL NOTES</span></div>
+          <p id="model-note">Rigid bodies use SI units. Contact forces are solved by Rapier. Magnetic field calculations assume uniform magnetization in air.</p>
+          <button class="text-link" id="open-methods" type="button">Read model assumptions ↗</button>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="statusbar">
+      <div><span class="status-indicator" id="status-indicator"></span><span id="status-text">Ready</span></div>
+      <div class="status-right"><span>SI UNITS</span><span>LOCAL SIMULATION</span><span id="memory-status">WebAssembly physics</span></div>
+    </footer>
+  </div>
+
+  <dialog id="methods-dialog" class="methods-dialog">
+    <div class="dialog-header"><div><div class="panel-heading">PHYSICS REFERENCE</div><h2>What the simulator calculates</h2></div><button class="icon-button" id="close-methods" type="button" aria-label="Close">×</button></div>
+    <div class="dialog-body">
+      <h3>Permanent magnets</h3>
+      <p>Each rectangular magnet is treated as a uniformly magnetized body. The two end faces carry bound magnetic pole density <code>σm = M · n</code>, with <code>M = Br / μ0</code>. Gaussian quadrature samples integrate interactions between the finite pole faces. The force on each sample pair is <code>μ0 q1 q2 r / (4π |r|³)</code>. Summed forces and moments produce translation and rotation. This model is based on the magnetic scalar-potential formulation and the equivalent surface-charge method.</p>
+      <p>The face integration is numerical and softened at very short distances. Magnetization is held fixed. Demagnetization, nonlinear recoil curves, hysteresis, eddy currents, temperature, manufacturing variation and domain changes are not currently solved.</p>
+      <h3>Magnetic steel</h3>
+      <p>Soft steel is attracted toward stronger magnetic fields. The current material model estimates force from the gradient of magnetic-field energy, with an effective susceptibility and saturation limit. It is not a complete nonlinear B-H material model.</p>
+      <h3>Rigid bodies</h3>
+      <p>Rapier advances dynamic rigid bodies from force, torque, mass and inertia. Colliders generate contact constraints. Friction uses a Coulomb-style model and restitution controls the normal bounce response. The engine advances at a fixed timestep so the result is less sensitive to display refresh rate.</p>
+      <h3>Soft bodies</h3>
+      <p>Soft meshes are tetrahedral particle lattices. XPBD solves compliant distance and volume constraints, then reconstructs velocity from the corrected positions. This is suitable for interactive deformation experiments, but it is not a full finite-element material solver.</p>
+      <h3>Other models</h3>
+      <p>Electric charges use Coulomb's law. Springs use Hooke's law with axial damping. Imported dynamic meshes use a convex-hull collider. The displayed model, collider, and selected approximation are reported in the inspector.</p>
+      <h3>References</h3>
+      <p><a href="https://magpylib.readthedocs.io/en/stable/_pages/user_guide/guide_resources_01_physics.html" target="_blank" rel="noreferrer">Magpylib: Physics and Computation</a></p>
+      <p><a href="https://doi.org/10.1016/j.jmmm.2019.166163" target="_blank" rel="noreferrer">Schomburg et al.: Forces between cuboid magnets</a></p>
+      <p><a href="https://mmacklin.com/xpbd.pdf" target="_blank" rel="noreferrer">Macklin, Müller and Chentanez: XPBD</a></p>
+      <p><a href="https://rapier.rs/docs/user_guides/javascript/rigid_bodies/" target="_blank" rel="noreferrer">Rapier rigid-body documentation</a></p>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
