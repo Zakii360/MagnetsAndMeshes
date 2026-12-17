@@ -607,6 +607,10 @@ function renderInspector() {
   let html = "";
   html += '<div class="inspector-group"><div class="inspector-group-title">PHYSICAL MODEL</div>';
   html += propertyValue("Type", item.kind === "magnet" ? "Permanent magnet" : item.kind === "steel" ? "Soft steel" : item.kind === "soft" ? "XPBD mesh" : item.kind === "charge" ? "Point charge" : item.kind === "mesh" ? "Convex mesh" : "Rigid body");
+  if (item.body) {
+    const mobility = item.body.bodyType() === RAPIER.RigidBodyType.Dynamic ? "dynamic" : "fixed";
+    html += '<div class="property-row"><label for="prop-mobility">Mobility</label><select id="prop-mobility" data-property="mobility"><option value="dynamic"' + (mobility === "dynamic" ? " selected" : "") + '>Dynamic</option><option value="fixed"' + (mobility === "fixed" ? " selected" : "") + '>Fixed</option></select></div>';
+  }
   html += propertyValue("Mass", Number(mass).toFixed(4) + " kg");
   html += propertyValue("Position X", position.x.toFixed(3) + " m");
   html += propertyValue("Position Y", position.y.toFixed(3) + " m");
@@ -662,6 +666,11 @@ function renderInspector() {
   content.querySelectorAll("[data-property]").forEach((input) => {
     input.addEventListener("change", () => {
       const key = input.getAttribute("data-property");
+      if (key === "mobility" && item.body) {
+        item.body.setBodyType(input.value === "fixed" ? RAPIER.RigidBodyType.Fixed : RAPIER.RigidBodyType.Dynamic, true);
+        renderInspector();
+        return;
+      }
       const value = Number(input.value);
       if (!Number.isFinite(value)) return;
       if (key === "remanence") item.remanence = value;
