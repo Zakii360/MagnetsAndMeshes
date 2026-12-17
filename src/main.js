@@ -198,6 +198,7 @@ function newItem(kind, name, mesh, body, properties = {}) {
     lastForce: new THREE.Vector3(),
     lastTorque: new THREE.Vector3(),
     baseColor: properties.baseColor || 0x81928c,
+    physicalMass: body ? body.mass() : 0,
     imported: !!properties.imported,
     initial: null
   };
@@ -603,7 +604,7 @@ function renderInspector() {
   title.textContent = item.name;
   remove.disabled = false;
   const position = item.body ? item.body.translation() : { x: item.soft.nodes[13].position.x, y: item.soft.nodes[13].position.y, z: item.soft.nodes[13].position.z };
-  let mass = item.body ? item.body.mass() : item.soft.mass;
+  let mass = item.body ? (item.body.isDynamic() ? item.body.mass() : item.physicalMass) : item.soft.mass;
   let html = "";
   html += '<div class="inspector-group"><div class="inspector-group-title">PHYSICAL MODEL</div>';
   html += propertyValue("Type", item.kind === "magnet" ? "Permanent magnet" : item.kind === "steel" ? "Soft steel" : item.kind === "soft" ? "XPBD mesh" : item.kind === "charge" ? "Point charge" : item.kind === "mesh" ? "Convex mesh" : "Rigid body");
