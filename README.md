@@ -32,7 +32,7 @@ The site source is on the `site` branch. In the repository, open **Settings → 
 
 This is an educational, interactive engineering sandbox, not a calibrated magnet design tool or a substitute for finite-element analysis. Magnetization is treated as uniform and fixed. The magnet calculation does not yet solve self-demagnetization, nonlinear recoil curves, hysteresis, eddy currents, temperature effects, manufacturing variation or domain dynamics. Surface integration uses a finite quadrature grid and a small-distance regularization, so near-contact forces are approximate. Steel attraction uses an effective susceptibility/saturation model. The soft-body system uses a small tetrahedral lattice and simplified contacts.
 
-Use SI units in the scene: metres, kilograms, seconds, newtons, tesla, amperes per metre and coulombs.
+Use SI units in the scene: metres, kilograms, seconds, newtons, tesla, amperes per metre and coulombs. The optional body-damping setting is a simplified numerical damping coefficient, not a fluid-dynamics calculation of aerodynamic drag.
 
 ## Controls
 
@@ -57,9 +57,9 @@ The project structure and interaction patterns were informed by these public pro
 The physical models are based on established references:
 
 - [Magpylib: Physics and Computation](https://magpylib.readthedocs.io/en/stable/_pages/user_guide/guide_resources_01_physics.html), including magnetic scalar potential and bound magnetic surface charges.
-- [Schomburg et al., Equations for the approximate calculation of forces between cuboid magnets](https://doi.org/10.1016/j.jmmm.2019.166163).
+- [Schomburg et al., Equations for the approximate calculation of forces between cuboid magnets](https://doi.org/10.1016/j.jmmm.2020.166694).
 - [Rapier integration parameters](https://rapier.rs/javascript3d/classes/IntegrationParameters.html), including the fixed timestep and solver iteration controls.
-- [Rubeck et al., Analytical Calculation of Magnet Systems: Magnetic Field Created by Charged Triangles and Polyhedra](https://hal.archives-ouvertes.fr/hal-00982164/document).
+- [Rubeck et al., Analytical Calculation of Magnet Systems: Magnetic Field Created by Charged Triangles and Polyhedra](https://doi.org/10.1109/TMAG.2012.2219511).
 - [Macklin, Müller and Chentanez, XPBD: Position-Based Simulation of Compliant Constrained Dynamics](https://mmacklin.com/xpbd.pdf).
 - [Rapier JavaScript documentation](https://rapier.rs/docs/user_guides/javascript/rigid_bodies/).
 
