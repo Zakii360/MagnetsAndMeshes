@@ -218,7 +218,7 @@ function createImportedInstance(variantName, name, positionX = sceneSlot()) {
   const partMap = new Map();
   root.traverse((object) => {
     if (!object.isMesh) return;
-    object.userData.character = null;
+    delete object.userData.character;
     const partName = cleanPartName(object.name);
     if (!partMap.has(partName)) partMap.set(partName, []);
     partMap.get(partName).push(object);
@@ -251,8 +251,9 @@ function createImportedInstance(variantName, name, positionX = sceneSlot()) {
     initialRootPosition: root.position.clone()
   };
 
+  root.userData.characterId = item.id;
   root.traverse((object) => {
-    if (object.isMesh) object.userData.character = item;
+    if (object.isMesh) object.userData.characterId = item.id;
   });
   sceneItems.push(item);
   renderLibrary();
@@ -282,6 +283,7 @@ function createBlankInstance(name = "Blank character", settings = DEFAULT_SETTIN
     initialRootPosition: root.position.clone()
   };
 
+  root.userData.characterId = item.id;
   rebuildBlankGeometry(item, false);
   stageRoot.add(root);
   sceneItems.push(item);
@@ -352,7 +354,7 @@ function addRoundedPart(item, name, center, dimensions, materialKey, cornerRadiu
   mesh.position.copy(center);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  mesh.userData.character = item;
+  mesh.userData.characterId = item.id;
   mesh.userData.part = name;
   item.root.add(mesh);
 
@@ -379,7 +381,7 @@ function addSpherePart(item, name, center, radius, materialKey) {
   mesh.position.copy(center);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  mesh.userData.character = item;
+  mesh.userData.characterId = item.id;
   mesh.userData.part = name;
   item.root.add(mesh);
 
@@ -411,7 +413,7 @@ function addCapsulePart(item, name, start, end, radius, materialKey) {
   mesh.quaternion.copy(rotation);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  mesh.userData.character = item;
+  mesh.userData.characterId = item.id;
   mesh.userData.part = name;
   item.root.add(mesh);
 
@@ -824,10 +826,13 @@ function onStagePointerDown(event) {
   const hits = raycaster.intersectObjects(stageRoot.children, true);
   for (const hit of hits) {
     let current = hit.object;
-    while (current && !current.userData.character) current = current.parent;
-    if (current?.userData.character) {
-      selectCharacter(current.userData.character);
-      break;
+    while (current && current.userData.characterId === undefined) current = current.parent;
+    if (current?.userData.characterId !== undefined) {
+      const item = sceneItems.find((candidate) => candidate.id === current.userData.characterId);
+      if (item) {
+        selectCharacter(item);
+        break;
+      }
     }
   }
 }
@@ -1378,6 +1383,16 @@ async function exportObjectGLB(item) {
   if (item.ragdoll) stopRagdoll(item, true);
   const root = item.root.clone(true);
   cloneMaterials(root);
+  root.traverse((object) => {
+    delete object.userData.characterId;
+    delete object.userData.part;
+  });
+  if (item.type === "imported") {
+    root.userData = {
+      ...root.userData,
+      attribution: "Uncharted Drake's Fortune Nathan Drake by Nightwolf014432. Uploader-provided license: CC BY-NC 4.0. The uploader states that underlying character rights belong to Naughty Dog; this attribution does not grant third-party IP rights."
+    };
+  }
   root.updateMatrixWorld(true);
   const exporter = new GLTFExporter();
   return await new Promise((resolve, reject) => {
