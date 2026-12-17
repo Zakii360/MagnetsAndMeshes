@@ -80,7 +80,7 @@ export function magneticFieldAt(point, sources, softening = 0.004) {
 }
 
 function addForceAndTorque(item, force, torque) {
-  if (!item.body || item.body.bodyType() !== 0) return;
+  if (!item.body || !item.body.isDynamic()) return;
   item.body.addForce({ x: force.x, y: force.y, z: force.z }, true);
   item.body.addTorque({ x: torque.x, y: torque.y, z: torque.z }, true);
   item.lastForce.copy(force);
@@ -102,8 +102,8 @@ export function applyMagneticForces(items) {
     for (let j = i + 1; j < magnets.length; j++) {
       const a = magnets[i];
       const b = magnets[j];
-      const aDynamic = a.body.bodyType() === 0;
-      const bDynamic = b.body.bodyType() === 0;
+      const aDynamic = a.body.isDynamic();
+      const bDynamic = b.body.isDynamic();
       if (!aDynamic && !bDynamic) continue;
       const aSamples = sources.filter((sample) => sample.owner === a);
       const bSamples = sources.filter((sample) => sample.owner === b);
@@ -164,7 +164,7 @@ export function applyMagneticForces(items) {
     }
   }
 
-  for (const steel of items.filter((item) => item.kind === "steel" && item.body && item.body.bodyType() === 0)) {
+  for (const steel of items.filter((item) => item.kind === "steel" && item.body && item.body.isDynamic())) {
     const center = bodyPose(steel).position;
     const b0 = magneticFieldAt(center, sources);
     const magnitude = b0.length();
