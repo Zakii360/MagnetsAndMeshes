@@ -1482,7 +1482,7 @@ async function exportHTMLSandbox() {
       ';</script>';
 
     // Prevent HTML's raw-text parser from closing the inline module at a string literal.
-    const safeModuleSource = moduleSource.replace(/<\\/script/gi, "<\\\\/script");
+    const safeModuleSource = moduleSource.replace(/<\/script/gi, "<\\/script");
 
     let standaloneHtml = htmlTemplate
       .replace('<title>Character Studio | MagnetsAndMeshes</title>', '<title>' + escapeHtml(selected.name) + ' | Character Sandbox</title>')
