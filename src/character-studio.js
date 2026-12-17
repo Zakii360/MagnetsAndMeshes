@@ -330,7 +330,11 @@ function createImportedRagdollProxy(item) {
   };
 
   proxy.root.position.copy(item.root.position);
+  proxy.root.userData.characterId = item.id;
   rebuildBlankGeometry(proxy, false);
+  proxy.root.traverse((object) => {
+    object.userData.characterId = item.id;
+  });
   proxy.root.visible = false;
   stageRoot.add(proxy.root);
   item.ragdollProxy = proxy;
