@@ -1,0 +1,33 @@
+name: Validate browser simulator
+
+on:
+  push:
+    branches: [site]
+  pull_request:
+    branches: [site]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --input-type=module --check < src/main.js
+          node --input-type=module --check < src/physics/magnetics.js
+          node --input-type=module --check < src/physics/softbody.js
+      - name: Check Pages entry points
+        run: |
+          test -s index.html
+          test -s styles.css
+          test -s src/main.js
+          grep -q 'dist/rapier.mjs' index.html
+          grep -q 'src/main.js' index.html
