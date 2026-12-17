@@ -705,11 +705,11 @@ function renderInspector() {
     item.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
   });
   $("model-note").textContent = item.kind === "magnet"
-    ? "A finite rectangular magnet is integrated as two magnetically charged end faces. The approximation is strongest away from contact and for uniform permanent magnetization."
+    ? "A finite rectangular magnet is integrated as two magnetically charged end faces. The model includes force and torque, but not demagnetization or hysteresis."
     : item.kind === "soft"
-      ? "This mesh uses compliant tetrahedral XPBD constraints. It is an interactive material approximation, not a full finite-element analysis."
+      ? "This mesh uses compliant tetrahedral XPBD constraints with floor contact only. It does not yet collide with other bodies or itself."
       : item.kind === "steel"
-        ? "The steel sphere responds to the gradient of magnetic-field energy with effective susceptibility and saturation."
+        ? "The steel sphere responds to magnetic-field energy gradients. Its force is paired with an equal-and-opposite reaction on dynamic magnets."
         : "The body responds to forces, torques and contact constraints in the rigid-body solver.";
 }
 
@@ -821,6 +821,13 @@ function rebuildWorld() {
 
 function loadPreset(name, rebuild = true) {
   currentPreset = name;
+  const presetTitles = {
+    magnet: "Magnet interaction",
+    collision: "Collision stack",
+    soft: "Soft material",
+    charge: "Electric charge"
+  };
+  $("project-label").textContent = presetTitles[name] || "Custom experiment";
   if (rebuild) {
     removeAllItems();
   }
