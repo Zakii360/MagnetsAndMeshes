@@ -240,6 +240,7 @@ function createImportedInstance(variantName, name, positionX = sceneSlot()) {
     type: "imported",
     name: name || "Imported character",
     variant: chosenGroup?.name || "Model",
+    activeGroup: chosenGroup,
     root,
     parts,
     partMap,
@@ -296,8 +297,9 @@ function createImportedRagdollProxy(item) {
   if (item.ragdollProxy) return item.ragdollProxy;
 
   item.root.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(item.root);
+  const bounds = new THREE.Box3().setFromObject(item.activeGroup || item.root);
   const size = bounds.getSize(new THREE.Vector3());
+  const sourceCenter = bounds.getCenter(new THREE.Vector3());
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const settings = {
     height: clamp(size.y, 1.45, 2.05),
@@ -329,7 +331,7 @@ function createImportedRagdollProxy(item) {
     stats: { vertices: 0, triangles: 0, meshes: 0 }
   };
 
-  proxy.root.position.copy(item.root.position);
+  proxy.root.position.set(sourceCenter.x, -bounds.min.y, sourceCenter.z);
   proxy.root.userData.characterId = item.id;
   rebuildBlankGeometry(proxy, false);
   proxy.root.traverse((object) => {
@@ -812,7 +814,7 @@ function updateStats() {
 function focusCharacter(item) {
   if (!item?.root) return;
   item.root.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(item.root);
+  const bounds = new THREE.Box3().setFromObject(item.activeGroup || item.root);
   const center = bounds.getCenter(new THREE.Vector3());
   const size = bounds.getSize(new THREE.Vector3());
   const distance = Math.max(2.6, Math.max(size.x, size.y, size.z) * 2.6);
@@ -1233,8 +1235,8 @@ function refreshUIForSource() {
 
 async function loadModelFile(file) {
   if (loading) return;
-  if (!file.name.toLowerCase().endsWith(".glb") && !file.name.toLowerCase().endsWith(".gltf")) {
-    setStatus("Please select a .glb or .gltf file", true);
+  if (!file.name.toLowerCase().endsWith(".glb")) {
+    setStatus("Please select a self-contained .glb file", true);
     return;
   }
   loading = true;
