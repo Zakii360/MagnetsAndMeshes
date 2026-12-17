@@ -643,6 +643,9 @@ function selectCharacter(item) {
   renderParts();
   renderInspector();
   updateToolbar();
+  if (item?.type === "imported" && $("variant-select")) {
+    $("variant-select").value = item.variant;
+  }
   updateStats();
   $("project-name").textContent = item ? item.name : "Untitled character";
   $("stage-readout").textContent = item ? item.name + " · " + (item.type === "blank" ? "blank template" : item.variant) : "No character selected";
@@ -663,7 +666,7 @@ function updateToolbar() {
   $("ragdoll-state").textContent = toggle.checked ? "On" : "Off";
   $("ragdoll-state").style.color = toggle.checked ? "#a8d0b6" : "#7c898f";
   if (selected && selected.type === "blank") {
-    $("rig-status").innerHTML = '<span class="rig-dot" style="background:#8fb99e"></span><div><b>Generated articulated proxy</b><small>14 rigid segments with spherical and hinge-style joints. This is a rigid-body teaching model, not anatomical animation.</small></div>';
+    $("rig-status").innerHTML = '<span class="rig-dot" style="background:#8fb99e"></span><div><b>Generated articulated proxy</b><small>16 rigid segments with spherical and hinge-style joints. This is a rigid-body teaching model, not anatomical animation.</small></div>';
   } else if (selected && selected.type === "imported") {
     $("rig-status").innerHTML = '<span class="rig-dot"></span><div><b>No armature detected</b><small>This GLB has no skeleton or skin weights. Ragdoll mode hides the source mesh and simulates a proportion-matched proxy instead. It does not deform the imported geometry.</small></div>';
   } else {
