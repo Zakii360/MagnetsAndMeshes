@@ -257,6 +257,7 @@ function createImportedInstance(variantName, name, positionX = sceneSlot()) {
     stats: getMeshStats(chosenGroup || root),
     scale: 1,
     sourceName: sourceFileName,
+    slotX: positionX,
     initialRootPosition: root.position.clone()
   };
 
@@ -972,7 +973,7 @@ function resetSelected() {
     const oldIndex = sceneItems.indexOf(old);
     if (oldIndex >= 0) sceneItems.splice(oldIndex, 1);
     destroyCharacter(old);
-    const replacement = createImportedInstance(old.variant, old.name, old.initialRootPosition.x);
+    const replacement = createImportedInstance(old.variant, old.name, old.slotX);
     selectCharacter(replacement);
   }
   renderInspector();
@@ -1201,7 +1202,7 @@ function addEventHandlers() {
   $("variant-select").addEventListener("change", (event) => {
     if (!selected || selected.type !== "imported") return;
     const old = selected;
-    const replacement = createImportedInstance(event.target.value, old.name, old.initialRootPosition.x);
+    const replacement = createImportedInstance(event.target.value, old.name, old.slotX);
     sceneItems.splice(sceneItems.indexOf(replacement), 1);
     const index = sceneItems.indexOf(old);
     if (index >= 0) sceneItems.splice(index, 1, replacement);
