@@ -84,7 +84,7 @@ Open [Character Studio](https://zakii360.github.io/MagnetsAndMeshes/character-st
 - Preview an optional jointed rigid-body ragdoll for the blank template. It is off by default.
 - Export the selected design as GLB, JSON settings, or a standalone HTML editing sandbox.
 
-The current Nathan Drake reference file is **not committed to this repository**. Load it from your own machine in Character Studio. The file stays in the browser. The supplied model has two appearance groups (\`hero-default\` and \`hero-dirty-beatup\`) and separate mesh parts, but no armature, skin weights or animation. The editor therefore treats it as a static imported mesh. The generated blank template is the model that currently supports the articulated ragdoll preview.
+The current Nathan Drake reference file is **not committed to this repository**. Load it from your own machine in Character Studio. The file stays in the browser. The supplied model has two appearance groups (\`hero-default\` and \`hero-dirty-beatup\`) and separate mesh parts, but no armature, skin weights or animation. The editor therefore treats it as a static imported mesh. The generated blank template has its own articulated ragdoll proxy; imported unrigged characters can also show a separate proportion-matched proxy while their original mesh is hidden. Neither mode deforms the imported source mesh.
 
 Standalone HTML exports include the selected design and the editor code. Three.js and Rapier are loaded from jsDelivr, so the exported page still needs an internet connection for those runtime libraries.
 
