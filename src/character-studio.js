@@ -216,8 +216,16 @@ function createImportedInstance(variantName, name, positionX = sceneSlot()) {
   stageRoot.add(root);
 
   const partMap = new Map();
+  const isVisibleInVariant = (object) => {
+    let current = object;
+    while (current && current !== root) {
+      if (!current.visible) return false;
+      current = current.parent;
+    }
+    return true;
+  };
   root.traverse((object) => {
-    if (!object.isMesh) return;
+    if (!object.isMesh || !isVisibleInVariant(object)) return;
     delete object.userData.character;
     const partName = cleanPartName(object.name);
     if (!partMap.has(partName)) partMap.set(partName, []);
@@ -246,7 +254,7 @@ function createImportedInstance(variantName, name, positionX = sceneSlot()) {
     partMap,
     settings: null,
     ragdoll: false,
-    stats: getMeshStats(root),
+    stats: getMeshStats(chosenGroup || root),
     scale: 1,
     sourceName: sourceFileName,
     initialRootPosition: root.position.clone()
@@ -806,7 +814,7 @@ function updateStats() {
     $("stage-readout").textContent = "No character selected";
     return;
   }
-  const stats = selected.type === "blank" ? selected.stats : getMeshStats(selected.root);
+  const stats = selected.type === "blank" ? selected.stats : getMeshStats(selected.activeGroup || selected.root);
   $("mesh-stats").textContent = stats.vertices.toLocaleString() + " vertices · " + Math.round(stats.triangles).toLocaleString() + " triangles · " + stats.meshes + " meshes";
   $("stage-readout").textContent = selected.name + " · " + (selected.type === "blank" ? "procedural template" : selected.variant);
 }
