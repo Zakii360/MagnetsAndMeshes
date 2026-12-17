@@ -1481,10 +1481,13 @@ async function exportHTMLSandbox() {
       'window.__MM_CHARACTER_STUDIO_TEMPLATE__=' + JSON.stringify(htmlTemplate).replace(/</g, "\\u003c") +
       ';</script>';
 
+    // Prevent HTML's raw-text parser from closing the inline module at a string literal.
+    const safeModuleSource = moduleSource.replace(/<\\/script/gi, "<\\\\/script");
+
     let standaloneHtml = htmlTemplate
       .replace('<title>Character Studio | MagnetsAndMeshes</title>', '<title>' + escapeHtml(selected.name) + ' | Character Sandbox</title>')
-      .replace('<link rel="stylesheet" href="./character-studio.css">', '<style>\n' + styleSource + '\n</style>')
-      .replace('<script type="module" src="./src/character-studio.js"></script>', embeddedState + '<script type="module">\n' + moduleSource + '\n</script>');
+      .replace('<link rel="stylesheet" href="./character-studio.css">', '<style>\\n' + styleSource + '\\n</style>')
+      .replace('<script type="module" src="./src/character-studio.js"></script>', embeddedState + '<script type="module">\\n' + safeModuleSource + '\\n</script>');
 
     if (standaloneHtml === htmlTemplate || standaloneHtml.includes('src="./src/character-studio.js"')) {
       throw new Error("Could not replace the editor entry points for standalone export.");
