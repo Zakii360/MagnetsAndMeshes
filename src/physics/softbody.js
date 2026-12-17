@@ -11,7 +11,7 @@ function makeSurfaceIndices(n) {
   const idx = (x, y, z) => x + n * (y + n * z);
   const faces = [];
   const quad = (a, b, c, d) => {
-    faces.push(a, b, c, a, c, d);
+    faces.push(a, d, c, a, c, b);
   };
 
   for (let x = 0; x < n - 1; x++) {
