@@ -615,7 +615,12 @@ function renderInspector() {
 
   if (item.kind === "magnet") {
     html += '<div class="inspector-group"><div class="inspector-group-title">MAGNETIC MATERIAL</div>';
+    const rotation = item.body.rotation();
+    const magnetQuaternion = new THREE.Quaternion(rotation.x, rotation.y, rotation.z, rotation.w);
+    const magnetAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(magnetQuaternion);
+    const heading = THREE.MathUtils.radToDeg(Math.atan2(-magnetAxis.z, magnetAxis.x));
     html += propertyInput("Remanence Br", "remanence", item.remanence, "T", "0.05", "1.6", "0.01");
+    html += propertyInput("Heading", "heading", heading.toFixed(1), "°", "-180", "180", "1");
     html += propertyValue("Magnetization", (item.remanence / MU0 / 1e6).toFixed(3) + " MA/m");
     html += propertyValue("Pole area", (item.size.y * item.size.z * 1e4).toFixed(2) + " cm²");
     html += propertyValue("Volume", (item.materialVolume * 1e6).toFixed(2) + " cm³");
@@ -660,6 +665,17 @@ function renderInspector() {
       const value = Number(input.value);
       if (!Number.isFinite(value)) return;
       if (key === "remanence") item.remanence = value;
+      if (key === "heading" && item.body) {
+        const rotation = item.body.rotation();
+        const current = new THREE.Quaternion(rotation.x, rotation.y, rotation.z, rotation.w);
+        const axis = new THREE.Vector3(1, 0, 0).applyQuaternion(current);
+        const currentHeading = Math.atan2(-axis.z, axis.x);
+        const targetHeading = THREE.MathUtils.degToRad(value);
+        const worldYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), targetHeading - currentHeading);
+        const updated = worldYaw.multiply(current);
+        item.body.setRotation({ x: updated.x, y: updated.y, z: updated.z, w: updated.w }, true);
+        item.body.wakeUp();
+      }
       if (key === "susceptibility") item.susceptibility = value;
       if (key === "charge") {
         item.charge = value * 1e-6;
