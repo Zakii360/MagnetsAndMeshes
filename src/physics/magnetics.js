@@ -4,7 +4,6 @@ export const MU0 = 4 * Math.PI * 1e-7;
 const COULOMB_MAGNETIC = MU0 / (4 * Math.PI);
 const GAUSS_NODES = [-0.8611363116, -0.3399810436, 0.3399810436, 0.8611363116];
 const GAUSS_WEIGHTS = [0.3478548451, 0.6521451549, 0.6521451549, 0.3478548451];
-const LOCAL_X = new THREE.Vector3(1, 0, 0);
 const TMP = new THREE.Vector3();
 const TMP2 = new THREE.Vector3();
 
@@ -77,13 +76,6 @@ export function magneticFieldAt(point, sources, softening = 0.004) {
     bz += dz * scale;
   }
   return new THREE.Vector3(bx, by, bz);
-}
-
-function addForceAndTorque(item, force, torque) {
-  if (!item.body || !item.body.isDynamic()) return;
-  item.body.addForce({ x: force.x, y: force.y, z: force.z }, true);
-  item.body.addTorque({ x: torque.x, y: torque.y, z: torque.z }, true);
-  item.lastForce.copy(force);
 }
 
 export function applyMagneticForces(items) {
