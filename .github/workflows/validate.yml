@@ -24,10 +24,14 @@ jobs:
           node --input-type=module --check < src/main.js
           node --input-type=module --check < src/physics/magnetics.js
           node --input-type=module --check < src/physics/softbody.js
+          node --input-type=module --check < src/character-studio.js
       - name: Check Pages entry points
         run: |
           test -s index.html
           test -s styles.css
           test -s src/main.js
+          test -s character-studio.html
+          test -s character-studio.css
+          test -s src/character-studio.js
           grep -q 'dist/rapier.mjs' index.html
           grep -q 'src/main.js' index.html
